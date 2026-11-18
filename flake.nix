@@ -70,6 +70,7 @@
             curl
             cloudflared
           ];
+
           deployment = {
             targetUser = "admin";
             buildOnTarget = true;
