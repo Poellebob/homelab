@@ -3,6 +3,10 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     colmena = {
       url = "github:nix-community/colmena";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -150,6 +154,14 @@
         };
       });
 
-      nixosConfigurations = self.colmenaHive.nodes;
+      nixosConfigurations = self.colmenaHive.nodes // {
+        orch = nixpkgs.lib.nixosSystem {
+          inherit system;
+          modules = [
+            inputs.disko.nixosModules.disko
+            ./hosts/orch/configuration.nix
+          ];
+        };
+      };
     };
 }

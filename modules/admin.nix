@@ -1,4 +1,4 @@
-{ config, lib, ... }:
+{ config, ... }:
 {
   # Nix trust permits remote store operations and is root-equivalent access.
   nix.settings.trusted-users = [ "admin" ];
@@ -6,11 +6,7 @@
   users.users.admin = {
     description = "admin";
     isNormalUser = true;
-    extraGroups = [
-      "wheel"
-      "networkmanager"
-    ] ++ lib.optional (lib.any (name: config.homelab.services.${name}.enable)
-      [ "htx" "andrea" "bedwars" "star" "hacker" ]) "minecraft";
+    extraGroups = [ "wheel" ];
     openssh.authorizedKeys.keys = import ../keys.nix;
   };
 
