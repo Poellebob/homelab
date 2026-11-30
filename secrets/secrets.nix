@@ -4,8 +4,13 @@ let
 
   thor = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOnGHIfOjqQDoH9iIc/+6e9ANLJKphkqcl6NORlXpNbR root@nixos";
   odin = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIELBcMGJ73RjvZfqGOL3HQ7jGZl3DL4qW38kv1kRtGgy root@nixos";
+  orch = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFwF3Hw7PFWPu+dcCsLYzqKQc5L/n6XIS49EYjXjuYm2 root@orch";
 in
 {
+  "orch/wireguard.age".publicKeys = [ orch framework13 ];
+  "odin/wireguard.age".publicKeys = [ odin framework13 ];
+  "thor/wireguard.age".publicKeys = [ thor framework13 ];
+
   "thor/cloudflared-credentials.age".publicKeys = [
     goonbox
     thor

@@ -41,6 +41,12 @@
         config.allowUnfree = true;
         overlays = [ inputs.nix-minecraft.overlays.default ];
       };
+      # Colmena also passes this via NIX_SSHOPTS for store copies.
+      deploymentSshConfig = builtins.toFile "homelab-ssh-config" ''
+        Host 10.77.0.1 10.77.0.2 10.77.0.3
+          IdentitiesOnly yes
+          IdentityFile ~/.ssh/id_ed25519
+      '';
     in
     {
       devShells.${system}.default = pkgs.mkShell {
@@ -48,6 +54,7 @@
           colmena.packages.${system}.colmena
           inputs.agenix.packages.${system}.default
           pkgs.cloudflared
+          pkgs.wireguard-tools
         ];
       };
 
@@ -58,13 +65,7 @@
         };
 
         defaults = {
-          imports = [
-            ./modules/server.nix
-            ./modules/services.nix
-            inputs.agenix.nixosModules.default
-          ];
-
-          homelab.packages = with pkgs; [
+          environment.systemPackages = with pkgs; [
             git
             vim
             neovim
@@ -73,6 +74,7 @@
             wget
             curl
             cloudflared
+            wireguard-tools
           ];
 
           deployment = {
@@ -80,6 +82,8 @@
             buildOnTarget = true;
             tags = [ "homelab" ];
             sshOptions = [
+              "-F"
+              deploymentSshConfig
               "-o"
               "ForwardAgent=yes"
             ];
@@ -87,9 +91,14 @@
         };
 
         odin = {
-          imports = [ ./hosts/odin/configuration.nix ];
+          imports = [
+            ./hosts/odin/configuration.nix
+            ./modules/server.nix
+            ./modules/services.nix
+            ./networking/wireguard.nix
+            inputs.agenix.nixosModules.default
+          ];
           homelab = {
-            packages = with pkgs; [ ];
             services = {
               htx = {
                 enable = true;
@@ -109,11 +118,17 @@
               };
             };
           };
-          deployment.targetHost = "odin";
+          deployment.targetHost = "10.77.0.2";
         };
 
         thor = {
-          imports = [ ./hosts/thor/configuration.nix ];
+          imports = [
+            ./hosts/thor/configuration.nix
+            ./modules/server.nix
+            ./modules/services.nix
+            ./networking/wireguard.nix
+            inputs.agenix.nixosModules.default
+          ];
           homelab = {
             packages = with pkgs; [
               steamcmd
@@ -150,18 +165,20 @@
               };
             };
           };
-          deployment.targetHost = "thor";
+          deployment.targetHost = "10.77.0.3";
+        };
+
+        orch = {
+          imports = [
+            inputs.disko.nixosModules.disko
+            inputs.agenix.nixosModules.default
+            ./hosts/orch/configuration.nix
+            ./networking/wireguard.nix
+          ];
+          deployment.targetHost = "10.77.0.1";
         };
       });
 
-      nixosConfigurations = self.colmenaHive.nodes // {
-        orch = nixpkgs.lib.nixosSystem {
-          inherit system;
-          modules = [
-            inputs.disko.nixosModules.disko
-            ./hosts/orch/configuration.nix
-          ];
-        };
-      };
+      nixosConfigurations = self.colmenaHive.nodes;
     };
 }

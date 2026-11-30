@@ -1,4 +1,10 @@
-{ modulesPath, pkgs, ... }:
+{ lib, modulesPath, pkgs, ... }:
+let
+  webdockBash = pkgs.writeShellScript "webdock-bash" ''
+    export PATH="${lib.makeBinPath [ pkgs.coreutils pkgs.gnugrep ]}''${PATH:+:$PATH}"
+    exec -a "$0" ${pkgs.bashInteractive}/bin/bash "$@"
+  '';
+in
 {
   imports = [
     (modulesPath + "/profiles/qemu-guest.nix")
@@ -49,11 +55,19 @@
     hostName = "orch";
     useDHCP = false;
     useNetworkd = true;
-    firewall.enable = true;
+    nftables.enable = true;
+    firewall = {
+      enable = true;
+      # https://docs.webdock.io/faq/whitelisting-webssh/
+      extraInputRules = ''
+        ip saddr 45.148.29.100 tcp dport 22 accept
+        ip6 saddr 2a06:1301:4050:45:148:29:100:0 tcp dport 22 accept
+      '';
+    };
   };
 
   systemd.network.networks."10-wan" = {
-    matchConfig.MACAddress = "10:66:6a:43:ad:94";
+    matchConfig.MACAddress = "10:66:6a:eb:61:85";
     address = [
       "193.181.217.212/32"
       "2a0f:f01:208:9d5::/124"
@@ -69,9 +83,16 @@
     linkConfig.RequiredForOnline = "routable";
   };
 
+  # Webdock adds a key via /bin/bash without running a login shell.
+  virtualisation.incus.agent.enable = true;
+  systemd.tmpfiles.rules = [
+    "L+ /bin/bash - - - - ${webdockBash}"
+    "d /home/admin/.ssh 0700 admin users -"
+  ];
+
   services.openssh = {
     enable = true;
-    openFirewall = true;
+    openFirewall = false;
     settings = {
       PasswordAuthentication = false;
       KbdInteractiveAuthentication = false;
@@ -86,8 +107,6 @@
     options = "--delete-older-than 14d";
   };
   nix.optimise.automatic = true;
-
-  environment.systemPackages = with pkgs; [ git vim wireguard-tools ];
 
   system.stateVersion = "26.05";
 }
