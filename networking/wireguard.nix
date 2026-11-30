@@ -2,9 +2,9 @@
 let
   cfg = config.homelab.wireguard;
   host = config.networking.hostName;
-  hub = host == "orch";
+  hub = host == "mimer";
   addresses = {
-    orch = "10.77.0.1";
+    mimer = "10.77.0.1";
     odin = "10.77.0.2";
     thor = "10.77.0.3";
   };
@@ -45,7 +45,7 @@ in
         message = "WireGuard server and enrolled admin peer addresses must be unique.";
       }
       {
-        assertion = lib.allUnique (map (peer: peer.publicKey) (lib.attrValues adminPeers) ++ [ keys.orch keys.odin keys.thor ]);
+        assertion = lib.allUnique (map (peer: peer.publicKey) (lib.attrValues adminPeers) ++ [ keys.mimer keys.odin keys.thor ]);
         message = "WireGuard servers and enrolled admin peers must use distinct public keys.";
       }
     ];
@@ -71,9 +71,9 @@ in
         else
           [
             {
-              publicKey = keys.orch;
+              publicKey = keys.mimer;
               endpoint = "193.181.217.212:${toString port}";
-              allowedIPs = [ "${addresses.orch}/32" ] ++ map (ip: "${ip}/32") adminAddresses;
+              allowedIPs = [ "${addresses.mimer}/32" ] ++ map (ip: "${ip}/32") adminAddresses;
               persistentKeepalive = 25;
             }
           ];

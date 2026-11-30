@@ -52,7 +52,7 @@ in
   };
 
   networking = {
-    hostName = "orch";
+    hostName = "mimer";
     useDHCP = false;
     useNetworkd = true;
     nftables.enable = true;

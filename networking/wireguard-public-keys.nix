@@ -1,5 +1,5 @@
 {
-  orch = "nstVx75msbpVfpMK+TLNeX25Rd9BoZW32I3ejC7krFY=";
+  mimer = "nstVx75msbpVfpMK+TLNeX25Rd9BoZW32I3ejC7krFY=";
   odin = "+z9+wVgcmyJbEdmsUSOPI79F+W/pE/Rxyr0MuX9UKwQ=";
   thor = "UeS0kBOb4x3b3cdLQKgL5mznJ8pzRY2I/XgGyq2CkRs=";
   adminPeers = {

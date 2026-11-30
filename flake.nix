@@ -168,11 +168,11 @@
           deployment.targetHost = "10.77.0.3";
         };
 
-        orch = {
+        mimer = {
           imports = [
             inputs.disko.nixosModules.disko
             inputs.agenix.nixosModules.default
-            ./hosts/orch/configuration.nix
+            ./hosts/mimer/configuration.nix
             ./networking/wireguard.nix
           ];
           deployment.targetHost = "10.77.0.1";

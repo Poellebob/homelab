@@ -6,11 +6,11 @@ Connect to the WireGuard VPN, then SSH as `admin`:
 
 | Host | SSH command |
 | --- | --- |
-| Orch | `ssh admin@10.77.0.1` |
+| Mimer | `ssh admin@10.77.0.1` |
 | Odin | `ssh admin@10.77.0.2` |
 | Thor | `ssh admin@10.77.0.3` |
 
-If the VPN is down, use WebSSH for Orch in the Webdock dashboard.
+If the VPN is down, use WebSSH for Mimer in the Webdock dashboard.
 
 ## Deploy
 
@@ -30,7 +30,7 @@ To build without activating, use `colmena build --on thor` instead.
 1. Set up the device using the WireGuard instructions in `~/nixos-dotfiles/README.md`.
 2. On that device, run `sudo wg show wg0 public-key`.
 3. Add only the public key to its entry in [`networking/wireguard-public-keys.nix`](networking/wireguard-public-keys.nix). Never share the private key.
-4. From an already enrolled device, deploy Orch first, then Odin and Thor. Test the new device by connecting over SSH.
+4. From an already enrolled device, deploy Mimer first, then Odin and Thor. Test the new device by connecting over SSH.
 
 To revoke a device, set its `publicKey` to `null` and deploy in the same order.
 Deploy from a device that will keep access.
