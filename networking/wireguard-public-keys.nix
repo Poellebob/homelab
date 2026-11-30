@@ -9,7 +9,7 @@
     };
     goonbox = {
       address = "10.77.0.11";
-      publicKey = null;
+      publicKey = "7ebtM2qBo3PJu97bQZLcwu+vs3l7vNQHT4Gl1C/9PDg=";
     };
   };
 }
