@@ -146,6 +146,14 @@ in
       ROCKET_ADDRESS = "127.0.0.1";
       ROCKET_PORT = 8222;
       SIGNUPS_ALLOWED = false;
+      ADMIN_TOKEN = "$argon2id$v=19$m=65540,t=4,p=1$UzdGNXpGczVldm1kVWEySFZPQlo2VU1VTW0xZU94RmJVQ1ZSWnFWSm1RST0$ipCeU06aLSiBMjLCZqDXh3iOj3586Kv2EX0MbwRkgs4";
+      # Email actions (password reset, email change) need SMTP; relay through the
+      # local Postfix, which trusts mynetworks (127.0.0.1/32) without auth.
+      SMTP_HOST = "127.0.0.1";
+      SMTP_PORT = 25;
+      SMTP_SECURITY = "off";
+      SMTP_FROM = "no-reply@poellebob.xyz";
+      SMTP_FROM_NAME = "Bitwarden poellebob.xyz";
     };
   };
 
@@ -217,11 +225,6 @@ in
     after = [ "wireguard-wg0.service" ];
     requires = [ "wireguard-wg0.service" ];
   };
-  # Optional runtime-only override for creating the first account.
-  systemd.services.vaultwarden.serviceConfig.EnvironmentFile = lib.mkAfter [
-    "-/run/vaultwarden-bootstrap.env"
-  ];
-
   nix.settings.experimental-features = [
     "nix-command"
     "flakes"

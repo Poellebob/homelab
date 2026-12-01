@@ -130,19 +130,17 @@ Put only the token in the file. Do not commit it to Git.
    `curl --fail https://pass.example.com/alive` from that client. For TLS
    errors, run `sudo journalctl -u acme-order-renew-pass.example.com`
    on Mimer.
-4. Temporarily open signups on Mimer:
+4. Generate a hashed admin token:
 
    ```sh
-   sudo sh -c 'umask 077; printf "SIGNUPS_ALLOWED=true\n" > /run/vaultwarden-bootstrap.env'
-   sudo systemctl restart vaultwarden
+   nix-shell -p libargon2 --run 'printf "%s" "your-admin-password" | argon2 "$(head -c 32 /dev/urandom | base64)" -e -id -k 65540 -t 4 -p 1'
    ```
 
-   Create your account in the web vault, then immediately close signups:
-
-   ```sh
-   sudo rm /run/vaultwarden-bootstrap.env
-   sudo systemctl restart vaultwarden
-   ```
+   Set the hash as `ADMIN_TOKEN` in `hosts/mimer/configuration.nix` and
+   deploy. Sign in at `https://pass.example.com/admin` with the plain admin
+   password (keep it out of Git and the vault itself), then invite users
+   from the admin panel. Invitees finish signup through the emailed link;
+   open signups stay disabled.
 
 ### Use the Vault
 
