@@ -11,6 +11,7 @@ let
   keys = import ./wireguard-public-keys.nix;
   address = addresses.${host};
   port = 51820;
+  vpnHttps = hub && (config.services.vaultwarden.enable || config.services.radicale.enable);
   adminPeers = lib.filterAttrs (_: peer: peer.publicKey != null) cfg.adminPeers;
   adminAddresses = map (peer: peer.address) (lib.attrValues adminPeers);
   adminSourceSet = lib.concatStringsSep ", " adminAddresses;
@@ -81,7 +82,8 @@ in
 
     boot.kernel.sysctl = lib.mkIf hub { "net.ipv4.ip_forward" = 1; };
     networking.firewall.allowedUDPPorts = lib.optionals hub [ port ];
-    networking.firewall.interfaces.wg0.allowedTCPPorts = lib.optionals hub [ 22 ];
+    networking.firewall.interfaces.wg0.allowedTCPPorts =
+      lib.optionals hub [ 22 ] ++ lib.optionals vpnHttps [ 443 ];
     networking.nftables.enable = true;
     systemd.services.wireguard-wg0 = {
       after = [ "nftables.service" ];
@@ -96,6 +98,9 @@ in
           type filter hook input priority -5; policy accept;
           iifname "wg0" ct state { established, related } accept
           iifname "wg0" ip saddr { ${adminSourceSet} } ip daddr ${address} tcp dport 22 ct state new accept
+          ${lib.optionalString vpnHttps ''
+            iifname "wg0" ip saddr { ${adminSourceSet} } ip daddr ${address} tcp dport 443 ct state new accept
+          ''}
           iifname "wg0" counter drop
         }
 

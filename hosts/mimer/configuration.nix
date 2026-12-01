@@ -1,7 +1,23 @@
-{ lib, modulesPath, pkgs, ... }:
+{
+  config,
+  lib,
+  modulesPath,
+  pkgs,
+  ...
+}:
 let
+  vaultHost = "pass.poellebob.xyz";
+  mailDomain = "poellebob.xyz";
+  mailHost = "mail.${mailDomain}";
+  davHost = "dav.${mailDomain}";
+  cloudflareTokenFile = "/var/lib/secrets/vaultwarden-cloudflare-token";
   webdockBash = pkgs.writeShellScript "webdock-bash" ''
-    export PATH="${lib.makeBinPath [ pkgs.coreutils pkgs.gnugrep ]}''${PATH:+:$PATH}"
+    export PATH="${
+      lib.makeBinPath [
+        pkgs.coreutils
+        pkgs.gnugrep
+      ]
+    }''${PATH:+:$PATH}"
     exec -a "$0" ${pkgs.bashInteractive}/bin/bash "$@"
   '';
 in
@@ -79,7 +95,10 @@ in
       }
       { Gateway = "fe80::1"; }
     ];
-    dns = [ "1.1.1.1" "2606:4700:4700::1111" ];
+    dns = [
+      "1.1.1.1"
+      "2606:4700:4700::1111"
+    ];
     linkConfig.RequiredForOnline = "routable";
   };
 
@@ -100,7 +119,113 @@ in
     };
   };
 
-  nix.settings.experimental-features = [ "nix-command" "flakes" ];
+  mailserver = {
+    enable = true;
+    stateVersion = 5;
+    fqdn = mailHost;
+    domains = [ mailDomain ];
+    x509.useACMEHost = mailHost;
+    accounts."dev@${mailDomain}" = {
+      hashedPasswordFile = "/var/lib/secrets/mail-viggo-password-hash";
+      aliases = [
+        "postmaster@${mailDomain}"
+        "abuse@${mailDomain}"
+        "gaming@${mailDomain}"
+      ];
+    };
+  };
+
+  # Keep SMTP on IPv4 until the mail hostname has matching IPv6 forward and reverse DNS.
+  services.postfix.settings.main.inet_protocols = "ipv4";
+
+  services.vaultwarden = {
+    enable = true;
+    domain = vaultHost;
+    backupDir = "/var/backup/vaultwarden";
+    config = {
+      ROCKET_ADDRESS = "127.0.0.1";
+      ROCKET_PORT = 8222;
+      SIGNUPS_ALLOWED = false;
+    };
+  };
+
+  services.radicale = {
+    enable = true;
+    settings = {
+      auth = {
+        type = "dovecot";
+        dovecot_socket = "/run/dovecot2/radicale-auth-client";
+        lc_username = true;
+      };
+      rights.type = "owner_only";
+      storage.filesystem_folder = "/var/lib/radicale/collections";
+    };
+  };
+  services.dovecot2.settings."service auth"."unix_listener radicale-auth-client" = {
+    user = config.services.radicale.user;
+    mode = "0600";
+  };
+  systemd.services.radicale = {
+    wants = [ "dovecot.service" ];
+    after = [ "dovecot.service" ];
+  };
+
+  services.nginx = {
+    enable = true;
+    recommendedProxySettings = true;
+    recommendedTlsSettings = true;
+    virtualHosts.${vaultHost} = {
+      useACMEHost = vaultHost;
+      onlySSL = true;
+      listenAddresses = [ "10.77.0.1" ];
+      locations."/" = {
+        proxyPass = "http://127.0.0.1:8222";
+        proxyWebsockets = true;
+      };
+    };
+    virtualHosts.${davHost} = {
+      useACMEHost = davHost;
+      onlySSL = true;
+      listenAddresses = [ "10.77.0.1" ];
+      locations = {
+        "= /.well-known/caldav".return = "302 /";
+        "= /.well-known/carddav".return = "302 /";
+        "/".proxyPass = "http://127.0.0.1:5232";
+      };
+    };
+  };
+
+  security.acme = {
+    acceptTerms = true;
+    certs.${vaultHost} = {
+      group = config.services.nginx.group;
+      dnsProvider = "cloudflare";
+      credentialFiles.CF_DNS_API_TOKEN_FILE = cloudflareTokenFile;
+    };
+    certs.${mailHost} = {
+      dnsProvider = "cloudflare";
+      credentialFiles.CF_DNS_API_TOKEN_FILE = cloudflareTokenFile;
+    };
+    certs.${davHost} = {
+      group = config.services.nginx.group;
+      dnsProvider = "cloudflare";
+      credentialFiles.CF_DNS_API_TOKEN_FILE = cloudflareTokenFile;
+    };
+  };
+
+  systemd.services.nginx = {
+    after = [ "wireguard-wg0.service" ];
+    requires = [ "wireguard-wg0.service" ];
+  };
+  # Optional runtime-only override for creating the first account.
+  systemd.services.vaultwarden.serviceConfig.EnvironmentFile = lib.mkAfter [
+    "-/run/vaultwarden-bootstrap.env"
+  ];
+
+  nix.settings.experimental-features = [
+    "nix-command"
+    "flakes"
+  ];
   nix.gc = {
     automatic = true;
     dates = "weekly";

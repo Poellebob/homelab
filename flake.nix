@@ -25,6 +25,10 @@
       url = "github:Infinidoge/nix-minecraft";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    nixos-mailserver = {
+      url = "gitlab:simple-nixos-mailserver/nixos-mailserver/nixos-26.05";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -172,6 +176,7 @@
           imports = [
             inputs.disko.nixosModules.disko
             inputs.agenix.nixosModules.default
+            inputs.nixos-mailserver.nixosModules.default
             ./hosts/mimer/configuration.nix
             ./networking/wireguard.nix
           ];
