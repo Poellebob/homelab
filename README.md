@@ -260,6 +260,19 @@ To create your first calendar and address book, open `https://dav.example.com/`
 in your browser and sign in. Refresh the collection list in your client and
 select the calendar and address book to sync.
 
+#### Thunderbird
+
+Thunderbird's calendar and address book auto-discovery does not use the SRV
+records; it probes `/.well-known/caldav` and `/.well-known/carddav` on the email
+domain, which is the mail server here, not the DAV server. Discovery finds
+nothing, so set up both manually. Connect to WireGuard first, since the DAV
+server only listens inside it.
+
+Thunderbird can only discover collections that already exist. If there are
+none yet, create them at `https://dav.example.com/` in a browser: create a new
+collection for both i use `Calendar, journal and tasks` and
+`Address book` for the two.
+
 ### Back Up Contacts and Calendars
 
 Copy `/var/lib/radicale/collections` to encrypted off-host storage and test
