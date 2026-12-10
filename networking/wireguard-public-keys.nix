@@ -11,5 +11,9 @@
       address = "10.77.0.11";
       publicKey = "7ebtM2qBo3PJu97bQZLcwu+vs3l7vNQHT4Gl1C/9PDg=";
     };
+    work-pc = {
+      address = "10.77.0.12";
+      publicKey = "fgzz2K8iseNfGltgoshNEMPUsjup1TmdZuwMOqM6awg=";
+    };
   };
 }
