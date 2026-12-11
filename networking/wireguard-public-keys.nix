@@ -15,5 +15,9 @@
       address = "10.77.0.12";
       publicKey = "eY6bey52zt0IG/vqwtm1dNaDUxzl4DgpK5FgItUWpyY=";
     };
+    phone = {
+      address = "10.77.0.12";
+      publicKey = "nMxACYsBkdH2Ru18X7syMOG4G29Uec19FpZiSH+zDWg=";
+    };
   };
 }
